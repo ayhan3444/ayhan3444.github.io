@@ -141,7 +141,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="overlay" id="ov">
     <h2 id="ovT">Welcome to the bar!</h2>
     <p id="ovP">Make each customer's drink by adding the ingredients in the right order, then serve it before they run out of patience. You can make 3 mistakes.</p>
-    <p class="visit" id="goal">Score <b>500+</b> and win a <b>FREE coffee</b> at The Nook Cafe!</p>
+    <p class="visit" id="goal">Score <b>1000+</b> and win a <b>FREE coffee</b> at The Nook Cafe!</p>
     <button id="start">Start</button>
     <p class="visit hidden" id="visit">Come and see us: 52 Moor Lane, Woodthorpe, York · <a href="https://www.instagram.com/the_nook_cafe_york/">@the_nook_cafe_york</a></p>
   </div>
@@ -366,7 +366,7 @@ function start(){
   $('ov').classList.add('hidden');ac();SFX.start();newCustomer();
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(tick);
 }
-const REWARD_AT=500;
+const REWARD_AT=1000;
 let rwTimer=0;
 function dayCode(d){const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let h=7;for(const c of k+'nook')h=(h*31+c.charCodeAt(0))>>>0;return 'NOOK-'+(h%9000+1000)}
 function showReward(score){
