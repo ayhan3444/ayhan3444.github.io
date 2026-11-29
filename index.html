@@ -83,6 +83,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .overlay p{margin:0;max-width:38ch}
 .overlay button{background:#8EC5B2;color:#2b2b2b;border-color:#fff;box-shadow:0 4px 0 #fff;padding:8px 28px}
 .hidden{display:none}
+.reward{position:fixed;inset:0;z-index:50;background:rgba(19,35,30,.9);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.rcard{background:#8EC5B2;color:#2b2b2b;border:4px solid #2b2b2b;border-radius:24px;max-width:380px;width:100%;padding:22px 20px 18px;text-align:center;box-shadow:0 8px 0 #2b2b2b;position:relative;overflow:hidden}
+.rcard::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent 0 20deg,rgba(255,255,255,.22) 20deg 40deg,transparent 40deg 60deg);animation:spin 8s linear infinite}
+.rcard>*{position:relative}
+.rcard .rt{font:400 30px/1.1 Pacifico,'Brush Script MT',cursive;margin:0}
+.rcard .big{font:800 clamp(40px,12vw,56px)/1 Nunito,sans-serif;margin:10px 0 2px}
+.rcard .what{font-weight:800;font-size:18px;margin:0 0 12px}
+.rcard .stamp{background:#fff;border:3px dashed #2b2b2b;border-radius:16px;padding:10px;margin:10px 0}
+.rcard .stamp b{display:block;font-size:20px;letter-spacing:.04em}
+.rcard .clock{font:800 28px/1.1 Nunito,sans-serif;font-variant-numeric:tabular-nums}
+.rcard .live{display:inline-block;width:10px;height:10px;border-radius:50%;background:#d4473d;margin-right:6px;animation:blink 1s steps(2) infinite;vertical-align:middle}
+.rcard small{display:block;font-size:13px;line-height:1.35;margin-top:8px}
+.rcard button{margin:14px auto 0;background:#2b2b2b;color:#fff;border-color:#2b2b2b;box-shadow:none;padding:8px 28px}
+.visit{margin-top:6px;font-size:14px}.visit a{color:#fff;font-weight:800}
+.reward.hidden{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes blink{50%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){.rcard::before{animation:none}}
 .mutebtn{min-height:44px;padding:6px 14px;font-size:14px;box-shadow:0 3px 0 var(--line)}
 .mutebtn[aria-pressed=true]{opacity:.6}
 .note{font-size:13px;color:var(--ink);opacity:.7;margin-top:14px;text-align:center}
@@ -124,7 +141,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="overlay" id="ov">
     <h2 id="ovT">Welcome to the bar!</h2>
     <p id="ovP">Make each customer's drink by adding the ingredients in the right order, then serve it before they run out of patience. You can make 3 mistakes.</p>
+    <p class="visit" id="goal">Score <b>500+</b> and win a <b>FREE coffee</b> at The Nook Cafe!</p>
     <button id="start">Start</button>
+    <p class="visit hidden" id="visit">Come and see us: 52 Moor Lane, Woodthorpe, York · <a href="https://www.instagram.com/the_nook_cafe_york/">@the_nook_cafe_york</a></p>
   </div>
 </div>
 
@@ -132,6 +151,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="actions">
   <button id="trash">Empty cup <span class="key">⌫</span></button>
   <button id="serveBtn" class="serve">Serve <span class="key">Enter</span></button>
+</div>
+
+<div class="reward hidden" id="reward" role="dialog" aria-modal="true" aria-labelledby="rwT">
+  <div class="rcard">
+    <p class="rt" id="rwT">Well done, barista!</p>
+    <p class="big">FREE COFFEE</p>
+    <p class="what">one regular coffee on us at The Nook Cafe</p>
+    <div class="stamp">
+      <span>Score</span><b id="rwScore">0</b>
+      <span id="rwDate"></span>
+      <div class="clock"><span class="live"></span><span id="rwClock">00:00:00</span></div>
+      <b id="rwCode">NOOK-0000</b>
+    </div>
+    <small>Show this screen at the till today. Staff: the clock must be running and the date must be today. One free coffee per person per day. Not valid with other offers.</small>
+    <small>52 Moor Lane, Woodthorpe, York YO24 2QY</small>
+    <button id="rwClose">Close</button>
+  </div>
 </div>
 
 <details class="recipes" open>
@@ -330,11 +366,25 @@ function start(){
   $('ov').classList.add('hidden');ac();SFX.start();newCustomer();
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(tick);
 }
+const REWARD_AT=500;
+let rwTimer=0;
+function dayCode(d){const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let h=7;for(const c of k+'nook')h=(h*31+c.charCodeAt(0))>>>0;return 'NOOK-'+(h%9000+1000)}
+function showReward(score){
+  const d=new Date();
+  $('rwScore').textContent=score;
+  $('rwDate').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('rwCode').textContent=dayCode(d);
+  const t=()=>{$('rwClock').textContent=new Date().toLocaleTimeString('en-GB')};t();
+  clearInterval(rwTimer);rwTimer=setInterval(t,1000);
+  $('reward').classList.remove('hidden');$('rwClose').focus();
+}
 function end(){
   st.on=false;SFX.over();if(st.score>best){best=st.score;try{localStorage.setItem('nookBest',best)}catch(e){}}
   $('ovT').textContent='Shift over!';
   $('ovP').textContent=`You served ${st.served} customers and scored ${st.score} points. Best score: ${best}.`;
   $('start').textContent='Play again';$('ov').classList.remove('hidden');$('bubble').classList.add('hidden');
+  $('goal').classList.add('hidden');$('visit').classList.remove('hidden');
+  if(st.score>=REWARD_AT){setTimeout(()=>{showReward(st.score);SFX.unlock()},700)}else{$('ovP').textContent+=` Score ${REWARD_AT}+ to win a free coffee!`}
 }
 
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.k)});
@@ -342,6 +392,7 @@ $('trash').addEventListener('click',()=>{if(st.on){st.cup=[];renderCup();SFX.tra
 $('mute').addEventListener('click',()=>{setMute(!muted);if(!muted){ac();SFX.ok()}});
 $('serveBtn').addEventListener('click',serve);
 $('start').addEventListener('click',start);
+$('rwClose').addEventListener('click',()=>{$('reward').classList.add('hidden');clearInterval(rwTimer)});
 document.addEventListener('keydown',e=>{
   if(!st.on)return;const n=+e.key;
   if(n>=1&&n<=6){add(KEYS[n-1]);e.preventDefault()}
