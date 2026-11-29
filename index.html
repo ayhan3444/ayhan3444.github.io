@@ -28,6 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-
 .wrap{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(4vw,12px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(4vw,12px,env(safe-area-inset-left))}
 .note a{color:inherit}
 body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body,button,.scene,.pad,.actions{touch-action:manipulation}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 h1{font:400 clamp(30px,6vw,44px)/1.05 Pacifico,'Brush Script MT',cursive;margin:0;color:var(--ink)}
 h1 small{display:block;font:800 13px/1 Nunito,sans-serif;letter-spacing:.02em;margin-top:6px;opacity:.75}
@@ -387,7 +388,10 @@ function end(){
   if(st.score>=REWARD_AT){setTimeout(()=>{showReward(st.score);SFX.unlock()},700)}else{$('ovP').textContent+=` Score ${REWARD_AT}+ to win a free coffee!`}
 }
 
-$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.k)});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b._touched)add(b.dataset.k);if(b)b._touched=false});
+let tx=0,ty=0;$('pad').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('pad').addEventListener('touchend',e=>{const b=e.target.closest('button');if(!b)return;const c=e.changedTouches[0];if(Math.abs(c.clientX-tx)>12||Math.abs(c.clientY-ty)>12)return;e.preventDefault();b._touched=true;add(b.dataset.k);setTimeout(()=>{b._touched=false},400)},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 $('trash').addEventListener('click',()=>{if(st.on){st.cup=[];renderCup();SFX.trash()}});
 $('mute').addEventListener('click',()=>{setMute(!muted);if(!muted){ac();SFX.ok()}});
 $('serveBtn').addEventListener('click',serve);

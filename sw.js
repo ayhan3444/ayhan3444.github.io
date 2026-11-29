@@ -1,5 +1,5 @@
 // Nook Barista offline support: keeps the game playable without internet.
-const CACHE = 'nook-barista-v3';
+const CACHE = 'nook-barista-v4';
 const CORE = ['./', './index.html', './privacy.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
