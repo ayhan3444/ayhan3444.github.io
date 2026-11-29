@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "uk.co.thenookcafe.barista",
+      "sha256_cert_fingerprints": [
+        "7B:D4:91:48:F9:96:70:E3:27:C3:05:8E:6A:05:A8:A7:58:55:85:89:B7:42:64:02:22:29:5E:17:73:33:99:48"
+      ]
+    }
+  }
+]
