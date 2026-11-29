@@ -1,0 +1,25 @@
+{
+  "name": "Nook Barista",
+  "short_name": "Nook Barista",
+  "description": "Make coffee for the regulars at The Nook Cafe in York. A quick, cosy barista game.",
+  "id": "/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#8EC5B2",
+  "theme_color": "#8EC5B2",
+  "lang": "en-GB",
+  "categories": ["games", "casual"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "store/screenshot-1.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Serving a regular at the counter"},
+    {"src": "store/screenshot-2.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Building a latte layer by layer"},
+    {"src": "store/screenshot-3.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Meet the regulars"}
+  ]
+}

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Make coffee for the regulars at The Nook Cafe in York. A quick, cosy barista game.">
+<meta name="theme-color" content="#8EC5B2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Nook Barista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, quick — a little café game
+   IDEA: The Nook's counter, seen from behind the espresso machine
+   PICTURE: a customer at the counter with an order bubble, the cup filling layer by layer
+   COLOUR and TYPE: Nook mint #8EC5B2 field, charcoal ink, coffee browns; Pacifico for the name, Nunito for play
+   LAYOUT: score strip, counter scene, ingredient pad, serve/trash; stacks on phones */
+:root{color-scheme:light dark;
+--bg:light-dark(#8EC5B2,#13231e);--panel:light-dark(#f6fbf8,#1d3029);--ink:light-dark(#2b2b2b,#eaf3ef);
+--soft:light-dark(#5a6b64,#a9c2b8);--wood:light-dark(#c8946a,#6b4630);--wood2:light-dark(#a8744c,#4f3322);
+--line:light-dark(#2b2b2b,#cfe3da);--ok:#2f8f5b;--bad:#c8423a;--accent:#e8a33d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(4vw,12px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(4vw,12px,env(safe-area-inset-left))}
+.note a{color:inherit}
+body{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font:400 clamp(30px,6vw,44px)/1.05 Pacifico,'Brush Script MT',cursive;margin:0;color:var(--ink)}
+h1 small{display:block;font:800 13px/1 Nunito,sans-serif;letter-spacing:.02em;margin-top:6px;opacity:.75}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:6px 12px;font-weight:800;white-space:nowrap}
+.stat b{font-size:20px}
+.lives{display:inline-flex;gap:4px;vertical-align:middle}
+.bean{width:14px;height:18px;border-radius:50%;background:#6b3f22;position:relative;display:inline-block}
+.bean::after{content:"";position:absolute;left:6px;top:2px;width:2px;height:14px;background:#d9a77a;border-radius:2px}
+.bean.off{opacity:.2}
+.scene{position:relative;background:var(--panel);border:3px solid var(--line);border-radius:22px;overflow:hidden;height:clamp(300px,52vw,380px)}
+.scene svg.bgsvg{position:absolute;inset:0;width:100%;height:100%}
+.customer{position:absolute;left:8%;bottom:28%;width:30%;max-width:190px;transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.customer.away{transform:translateX(-160%)}
+.bubble{position:absolute;left:34%;top:6%;background:#fff;color:#2b2b2b;border:3px solid #2b2b2b;border-radius:18px;padding:10px 14px;max-width:38%;font-weight:800;box-shadow:4px 4px 0 rgba(0,0,0,.15)}
+.bubble::before{content:"";position:absolute;left:-14px;bottom:18px;border:10px solid transparent;border-right-color:#2b2b2b}
+.bubble .drink{font-size:clamp(18px,3.4vw,24px);line-height:1.1;display:block}
+.bubble .who{font-size:13px;font-weight:800;color:#2f8f5b;display:block}
+.bubble .line{font-size:14px;font-weight:700;color:#5a6b64;display:block;margin:2px 0 4px;line-height:1.25}
+.patience{height:8px;background:#e5ece8;border-radius:6px;margin-top:8px;overflow:hidden}
+.patience i{display:block;height:100%;width:100%;background:var(--ok);border-radius:6px}
+.cupbox{position:absolute;right:5%;bottom:28%;width:18%;max-width:110px;aspect-ratio:1/1.15;display:flex;flex-direction:column;align-items:center}
+.cup{position:relative;width:100%;height:88%;border:4px solid var(--line);border-top:none;border-radius:0 0 26px 26px;background:light-dark(#ffffff,#2a3d36);overflow:hidden;display:flex;flex-direction:column-reverse}
+.cup .layer{height:22%;border-top:2px solid rgba(0,0,0,.12);animation:pour .25s ease-out}
+.handle{position:absolute;right:-26%;top:18%;width:32%;height:44%;border:4px solid var(--line);border-left:none;border-radius:0 40px 40px 0}
+.saucer{width:130%;height:10%;border:4px solid var(--line);border-radius:50%;background:light-dark(#fff,#2a3d36);margin-top:-4px}
+@keyframes pour{from{transform:scaleY(0);transform-origin:bottom}to{transform:scaleY(1)}}
+.flash{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 clamp(22px,5vw,34px)/1 Nunito,sans-serif;padding:10px 20px;border-radius:16px;color:#fff;pointer-events:none;opacity:0;transition:opacity .2s}
+.flash.show{opacity:1}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+button{font:800 16px/1.1 Nunito,sans-serif;min-height:52px;border-radius:16px;border:3px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 10px;box-shadow:0 4px 0 var(--line);transition:transform .06s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.sw{width:20px;height:20px;border-radius:50%;border:2px solid rgba(0,0,0,.25);flex:none}
+.key{font-size:12px;opacity:.55}
+.actions{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:10px}
+.serve{background:#2b2b2b;color:#fff;border-color:#2b2b2b}
+:root[data-theme=dark] .serve{background:#eaf3ef;color:#13231e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .serve{background:#eaf3ef;color:#13231e}}
+.recipes{margin-top:16px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:4px 14px}
+.recipes summary{cursor:pointer;font-weight:800;padding:10px 0;min-height:44px}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px;padding-bottom:12px}
+.r{display:flex;justify-content:space-between;gap:8px;font-size:15px;border-bottom:1px dashed var(--soft);padding:4px 0}
+.r span:last-child{display:flex;gap:4px;flex:none}
+.r .sw{width:16px;height:16px}
+.r.lock{opacity:.4}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding-bottom:14px}
+.cm{display:flex;gap:10px;align-items:center}.cm .av{width:56px;flex:none}
+.cm b{display:block}.cm small{display:block;color:var(--soft);font-size:13px;line-height:1.3}
+.overlay{position:absolute;inset:0;background:rgba(19,35,30,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:20px;gap:12px;z-index:5}
+.overlay h2{font:400 clamp(28px,5vw,40px)/1.1 Pacifico,cursive;margin:0}
+.overlay p{margin:0;max-width:38ch}
+.overlay button{background:#8EC5B2;color:#2b2b2b;border-color:#fff;box-shadow:0 4px 0 #fff;padding:8px 28px}
+.hidden{display:none}
+.mutebtn{min-height:44px;padding:6px 14px;font-size:14px;box-shadow:0 3px 0 var(--line)}
+.mutebtn[aria-pressed=true]{opacity:.6}
+.note{font-size:13px;color:var(--ink);opacity:.7;margin-top:14px;text-align:center}
+@media(max-width:600px){.pad{grid-template-columns:repeat(2,minmax(0,1fr))}.key{display:none}.bubble{left:30%;max-width:44%;padding:8px 10px}.bubble .line{font-size:13px}.cupbox{right:9%;width:19%}}
+@media(prefers-reduced-motion:reduce){.customer,.cup .layer{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Nook Barista<small>The Nook Cafe · York</small></h1>
+  <div class="stats">
+    <div class="stat">Score <b id="score">0</b></div>
+    <div class="stat">Streak <b id="combo">0</b></div>
+    <div class="stat"><span class="lives" id="lives"></span></div>
+    <button id="mute" class="mutebtn" aria-pressed="false">Sound on</button>
+  </div>
+</header>
+
+<div class="scene" id="scene">
+  <svg class="bgsvg" viewBox="0 0 600 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect width="600" height="380" fill="var(--panel)"/>
+    <g opacity=".35" stroke="var(--line)" stroke-width="3" fill="none">
+      <rect x="40" y="30" width="120" height="70" rx="10"/><path d="M60 80l25-25 20 18 18-12 17 19"/>
+      <path d="M430 40h130M430 70h130"/>
+      <circle cx="455" cy="30" r="9"/><circle cx="500" cy="30" r="9"/><circle cx="540" cy="58" r="9"/>
+    </g>
+    <rect y="270" width="600" height="110" fill="var(--wood)"/>
+    <rect y="270" width="600" height="14" fill="var(--wood2)"/>
+    <path d="M0 330h600" stroke="var(--wood2)" stroke-width="3" opacity=".6"/>
+  </svg>
+  <div class="customer" id="cust"></div>
+  <div class="bubble hidden" id="bubble">
+    <span class="who" id="who"></span><span class="line" id="line"></span><span class="drink" id="drink"></span>
+    <div class="patience"><i id="pat"></i></div>
+  </div>
+  <div class="cupbox"><div class="cup" id="cup"><div class="handle"></div></div><div class="saucer"></div></div>
+  <div class="flash" id="flash"></div>
+  <div class="overlay" id="ov">
+    <h2 id="ovT">Welcome to the bar!</h2>
+    <p id="ovP">Make each customer's drink by adding the ingredients in the right order, then serve it before they run out of patience. You can make 3 mistakes.</p>
+    <button id="start">Start</button>
+  </div>
+</div>
+
+<div class="pad" id="pad"></div>
+<div class="actions">
+  <button id="trash">Empty cup <span class="key">⌫</span></button>
+  <button id="serveBtn" class="serve">Serve <span class="key">Enter</span></button>
+</div>
+
+<details class="recipes" open>
+  <summary>Recipe card</summary>
+  <div class="rlist" id="rlist"></div>
+</details>
+<details class="recipes"><summary>The regulars</summary><div class="cast" id="cast"></div></details>
+<p class="note">On a keyboard, press 1–6 to add ingredients. New recipes unlock as your score goes up.<br><a href="privacy.html">Privacy policy</a> · The Nook Cafe, 52 Moor Lane, York</p>
+</div>
+
+<script>
+{
+const ING={E:{n:'Espresso',c:'#4a2a17'},W:{n:'Hot water',c:'#9fc7e0'},M:{n:'Milk',c:'#f3ead8'},F:{n:'Foam',c:'#fffaf0'},C:{n:'Chocolate',c:'#7a3e1d'},K:{n:'Caramel',c:'#d9902f'}};
+const KEYS=['E','W','M','F','C','K'];
+const RECIPES=[
+ {n:'Espresso',s:['E'],at:0},
+ {n:'Americano',s:['E','W'],at:0},
+ {n:'Latte',s:['E','M','F'],at:0},
+ {n:'Cappuccino',s:['E','F','F'],at:40},
+ {n:'Mocha',s:['C','E','M'],at:90},
+ {n:'Hot Chocolate',s:['C','M','F'],at:150},
+ {n:'Caramel Latte',s:['K','E','M','F'],at:220},
+ {n:'Flat White',s:['E','E','M'],at:300}];
+const CAST=[
+ {n:'Margaret',who:'Retired teacher, never misses a morning',skin:'#f6d8bf',hair:'#c9c9c9',style:'bun',shirt:'#9a7fc4',acc:['glasses'],fav:'Latte',hi:'Morning, love!',bye:'Lovely, ta!',mad:'Ooh, I can\'t wait all day, dear.'},
+ {n:'Dave',who:'Builder on the site down the road',skin:'#e8b48e',hair:'#6b4a2f',style:'beanie',hat:'#3d5a80',shirt:'#f08a24',acc:['beard'],fav:'Americano',hi:'Alright, mate?',bye:'Cheers, pal!',mad:'Got a job to get to, mate!'},
+ {n:'Priya',who:'Uni student, deadline every week',skin:'#b97a55',hair:'#1f1a17',style:'long',shirt:'#2a9d8f',acc:['earrings'],fav:'Caramel Latte',hi:'I need caffeine. Exam today!',bye:'You\'re a lifesaver!',mad:'I\'m going to be late!'},
+ {n:'Oliver',who:'Accountant, always on his phone',skin:'#f2c9a5',hair:'#8a5a33',style:'short',shirt:'#34495e',acc:['tie'],fav:'Espresso',hi:'Quick one, sorry, I\'m in a rush.',bye:'Perfect, thanks.',mad:'Never mind, I\'m off.'},
+ {n:'Rosie',who:'Nursery teacher, sweet tooth',skin:'#f4cfb0',hair:'#e0703a',style:'pigtails',shirt:'#e86a92',acc:[],fav:'Hot Chocolate',hi:'Hiya! Something sweet please!',bye:'Yum, thank you!',mad:'Aww, maybe next time.'},
+ {n:'Frank',who:'Walks his dog past every day',skin:'#e9bf9c',hair:'#9e9e9e',style:'cap',hat:'#6d5c45',shirt:'#5e7d4a',acc:['moustache'],fav:'Flat White',hi:'Same as always, please.',bye:'Grand, that.',mad:'Hmph. I\'ll try tomorrow.'},
+ {n:'Zoe',who:'Cyclist, stops mid-ride',skin:'#7a4b30',hair:'#2b1d14',style:'ponytail',shirt:'#d64545',acc:[],fav:'Cappuccino',hi:'Hi! Got to keep the legs going.',bye:'Brilliant, ta!',mad:'Can\'t cool down this long!'},
+ {n:'Sam',who:'Musician, works from the corner table',skin:'#d9a27a',hair:'#3b2a20',style:'curly',shirt:'#5b6fd6',acc:['headphones'],fav:'Mocha',hi:'Hey! Something to keep me inspired.',bye:'Nice one, cheers!',mad:'Lost my flow, man.'}];
+const $=id=>document.getElementById(id);
+let st={},raf=0,last=0,best=0;
+let AC=null,OUT=null,muted=false;
+try{muted=localStorage.getItem('nookMute')==='1'}catch(e){}
+function ac(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);
+    OUT=AC.createGain();OUT.gain.value=.9;
+    const dry=AC.createGain();dry.gain.value=.85;OUT.connect(dry).connect(comp);
+    const rv=AC.createConvolver(),len=Math.floor(AC.sampleRate*.9),ir=AC.createBuffer(2,len,AC.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+    rv.buffer=ir;const wet=AC.createGain();wet.gain.value=.22;OUT.connect(rv).connect(wet).connect(comp);
+  }catch(e){AC=null}}
+  if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let NB=null;
+function nbuf(a){if(!NB){NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB}
+// one liquid bubble: a sine that chirps upward and dies away
+function bubble(t,f,d,vol){const a=AC,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*rnd(1.6,2.4),t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(OUT);o.start(t);o.stop(t+d+.02)}
+// filtered noise with a shaped, fluttering envelope
+function wash(t,d,vol,type,freq,q,env){const a=AC,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=nbuf(a);s.loop=true;
+  f.type=type;f.frequency.value=freq;f.Q.value=q;const n=64,c=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i/(n-1);c[i]=vol*env(x)*rnd(.7,1)}c[n-1]=0;
+  g.gain.setValueCurveAtTime(c,t,d);s.connect(f).connect(g).connect(OUT);s.start(t,rnd(0,1));s.stop(t+d+.02);return f}
+const pourEnv=x=>x<.08?x/.08:x>.8?(1-x)/.2:1;
+// a pour: stream noise + many bubbles; level raises the pitch like a filling cup
+function pour(o){const a=ac();if(!a||muted)return;const t=a.currentTime+.01,lv=1+.14*(o.level||0);
+  wash(t,o.dur,o.nv,'bandpass',o.nf*lv,o.q||1.2,pourEnv);
+  wash(t,o.dur,o.nv*.5,'lowpass',380,.7,pourEnv);
+  let x=t+rnd(0,.03);while(x<t+o.dur*.95){const k=(x-t)/o.dur,e=pourEnv(k);
+    bubble(x,rnd(o.f0,o.f1)*lv,rnd(o.d0,o.d1),o.bv*e*rnd(.4,1));x+=rnd(.3,1.7)/o.rate}}
+function hiss(t,d,vol,freq){wash(t,d,vol,'highpass',freq,.8,x=>x<.15?x/.15:x>.7?(1-x)/.3:1-.15*Math.sin(x*40))}
+function hum(t,d,vol){const a=AC,o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=rnd(48,52);f.type='lowpass';f.frequency.value=260;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.setValueAtTime(vol,t+d-.15);g.gain.linearRampToValueAtTime(0,t+d);o.connect(f).connect(g).connect(OUT);o.start(t);o.stop(t+d+.02)}
+// ceramic / metal strike: inharmonic partials with fast decay
+function strike(t,base,parts,vol,dec){parts.forEach((r,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=base*r;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol/(i+1),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dec/(1+i*.4));o.connect(g).connect(OUT);o.start(t);o.stop(t+dec+.05)})}
+const CERAMIC=[1,2.32,4.25,6.63],BELL=[1,2.76,5.4,8.93];
+const lvl=()=>st&&st.cup?st.cup.length:0;
+const SFX={
+ add:k=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01,L=lvl();
+  if(k==='E'){hum(t,1.1,.05);pour({dur:1,nf:700,nv:.05,q:1.5,f0:260,f1:520,d0:.03,d1:.08,bv:.09,rate:30,level:L})}
+  else if(k==='W'){pour({dur:.8,nf:1500,nv:.09,q:.9,f0:500,f1:1100,d0:.015,d1:.05,bv:.07,rate:70,level:L})}
+  else if(k==='M'){pour({dur:.8,nf:900,nv:.07,q:1.1,f0:380,f1:800,d0:.025,d1:.06,bv:.07,rate:45,level:L})}
+  else if(k==='F'){hiss(t,1,.09,3200);pour({dur:.9,nf:500,nv:.02,q:2,f0:180,f1:380,d0:.02,d1:.05,bv:.05,rate:28,level:0})}
+  else{pour({dur:.75,nf:450,nv:.03,q:2,f0:150,f1:320,d0:.06,d1:.13,bv:.11,rate:11,level:L})}},
+ trash:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  wash(t,.5,.22,'bandpass',1100,.8,x=>x<.05?x/.05:Math.pow(1-x,2));
+  for(let i=0;i<14;i++)bubble(t+rnd(.02,.4),rnd(200,700),rnd(.03,.09),rnd(.03,.08))},
+ ok:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  strike(t,1850,CERAMIC,.12,.35);strike(t+.07,2100,CERAMIC,.06,.25);
+  strike(t+.18,1320,BELL,.06,.9)},
+ bad:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  [0,.16].forEach(d=>{const o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.value=150;f.type='lowpass';f.frequency.value=700;
+   g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.08,t+d+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d+.14);o.connect(f).connect(g).connect(OUT);o.start(t+d);o.stop(t+d+.16)})},
+ leave:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  [0,.32].forEach(d=>wash(t+d,.12,.12,'lowpass',260,1,x=>x<.1?x/.1:1-x));
+  strike(t+.75,1180,BELL,.05,.7)},
+ bell:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  [0,.11,.2,.34].forEach((d,i)=>strike(t+d,rnd(2300,2500)*(i%2?1.06:1),BELL,.07-i*.012,.9))},
+ unlock:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  [1,1.25,1.5,2].forEach((r,i)=>strike(t+.25+i*.09,1046*r,[1,2.01,3.02],.06,.6))},
+ over:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  [784,659,523,392].forEach((f,i)=>strike(t+i*.2,f,[1,2.01,3.02],.08,1))},
+ start:()=>{const a=ac();if(!a||muted)return;const t=a.currentTime+.01;
+  [523,659,784].forEach((f,i)=>strike(t+i*.1,f,[1,2.01,3.02],.07,.7))}};
+function setMute(m){muted=m;const b=$('mute');b.textContent=m?'Sound off':'Sound on';b.setAttribute('aria-pressed',m);try{localStorage.setItem('nookMute',m?'1':'0')}catch(e){}}
+
+try{best=+localStorage.getItem('nookBest')||0}catch(e){}
+
+$('pad').innerHTML=KEYS.map((k,i)=>`<button data-k="${k}"><span class="sw" style="background:${ING[k].c}"></span>${ING[k].n} <span class="key">${i+1}</span></button>`).join('');
+
+function renderRecipes(){
+  $('rlist').innerHTML=RECIPES.map(r=>{const lock=st.score<r.at;
+    return `<div class="r${lock?' lock':''}"><span>${r.n}${lock?' · unlocks at '+r.at:''}</span><span>${r.s.map(k=>`<span class="sw" title="${ING[k].n}" style="background:${ING[k].c}"></span>`).join('')}</span></div>`}).join('');
+}
+function renderLives(){$('lives').innerHTML=[0,1,2].map(i=>`<span class="bean${i<st.lives?'':' off'}"></span>`).join('')}
+function renderCup(){
+  const cup=$('cup');cup.querySelectorAll('.layer').forEach(l=>l.remove());
+  st.cup.forEach(k=>{const d=document.createElement('div');d.className='layer';d.style.background=ING[k].c;cup.appendChild(d)});
+}
+function hairBack(c){const h=c.hair;
+  if(c.style==='long')return `<path d="M38 92q0 90 20 110h84q20-20 20-110z" fill="${h}" stroke="#2b2b2b" stroke-width="5"/>`;
+  if(c.style==='bun')return `<circle cx="100" cy="24" r="22" fill="${h}" stroke="#2b2b2b" stroke-width="5"/>`;
+  if(c.style==='pigtails')return `<circle cx="34" cy="96" r="20" fill="${h}" stroke="#2b2b2b" stroke-width="5"/><circle cx="166" cy="96" r="20" fill="${h}" stroke="#2b2b2b" stroke-width="5"/>`;
+  if(c.style==='ponytail')return `<path d="M150 70q40 20 26 90q-10-30-30-46z" fill="${h}" stroke="#2b2b2b" stroke-width="5"/>`;
+  return ''}
+function hairFront(c){const h=c.hair;
+  if(c.style==='beanie')return `<path d="M36 82q4-58 64-58t64 58z" fill="${c.hat}" stroke="#2b2b2b" stroke-width="5"/><rect x="34" y="72" width="132" height="18" rx="8" fill="${c.hat}" stroke="#2b2b2b" stroke-width="5"/><circle cx="100" cy="22" r="10" fill="${c.hat}" stroke="#2b2b2b" stroke-width="5"/>`;
+  if(c.style==='cap')return `<path d="M40 74q6-46 60-46t60 46z" fill="${c.hat}" stroke="#2b2b2b" stroke-width="5"/><path d="M36 74q40 -10 112 -4q14 4 20 12q-60-8-132-2z" fill="${c.hat}" stroke="#2b2b2b" stroke-width="5"/>`;
+  if(c.style==='curly')return `<g fill="${h}" stroke="#2b2b2b" stroke-width="4">${[46,66,88,112,134,154].map((x,i)=>`<circle cx="${x}" cy="${i%2?40:52}" r="17"/>`).join('')}</g>`;
+  if(c.style==='short')return `<path d="M42 82q6-54 58-54t58 54q-10-18-30-22q-30 8-60 0q-20 6-26 22z" fill="${h}"/>`;
+  return `<path d="M42 80q10-52 58-52t58 52q-20-22-58-22t-58 22z" fill="${h}"/>`}
+function face(mood,c){
+  const mouth=mood>0.5?'M78 112q22 18 44 0':mood>0.25?'M80 116h40':'M80 122q20-14 40 0';
+  const brow=mood>0.25?'':'<path d="M70 76l20 6M130 76l-20 6" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>';
+  const A=c.acc||[];let acc='';
+  if(A.includes('beard'))acc+=`<path d="M42 100q4 54 58 54t58-54q-14 22-58 24q-44-2-58-24z" fill="${c.hair}" stroke="#2b2b2b" stroke-width="4"/>`;
+  if(A.includes('moustache'))acc+=`<path d="M76 108q24-12 48 0q-24 4-48 0z" fill="${c.hair}" stroke="#2b2b2b" stroke-width="3"/>`;
+  if(A.includes('glasses'))acc+=`<g fill="rgba(255,255,255,.25)" stroke="#2b2b2b" stroke-width="4"><circle cx="78" cy="94" r="15"/><circle cx="122" cy="94" r="15"/><path d="M93 94h14" fill="none"/></g>`;
+  if(A.includes('earrings'))acc+=`<circle cx="40" cy="116" r="6" fill="#e8c23d" stroke="#2b2b2b" stroke-width="3"/><circle cx="160" cy="116" r="6" fill="#e8c23d" stroke="#2b2b2b" stroke-width="3"/>`;
+  if(A.includes('headphones'))acc+=`<path d="M34 96q0-76 66-76t66 76" fill="none" stroke="#2b2b2b" stroke-width="9"/><rect x="24" y="84" width="20" height="36" rx="8" fill="#e85d5d" stroke="#2b2b2b" stroke-width="4"/><rect x="156" y="84" width="20" height="36" rx="8" fill="#e85d5d" stroke="#2b2b2b" stroke-width="4"/>`;
+  const tie=A.includes('tie')?`<path d="M100 164l-10 10 10 44 10-44z" fill="#c0392b" stroke="#2b2b2b" stroke-width="4"/><path d="M80 160l20 14 20-14" fill="#fff" stroke="#2b2b2b" stroke-width="4"/>`:'';
+  const mouthDraw=A.includes('beard')?mouth.replace(/(\d+)(?=\s|q|h|$)/g,m=>m):mouth;
+  return `<svg viewBox="0 0 200 230" width="100%" aria-hidden="true"><ellipse cx="100" cy="222" rx="80" ry="8" fill="rgba(0,0,0,.15)"/>
+  ${hairBack(c)}
+  <path d="M30 230q0-70 70-70t70 70z" fill="${c.shirt}" stroke="#2b2b2b" stroke-width="5"/>${tie}
+  <circle cx="100" cy="92" r="62" fill="${c.skin}" stroke="#2b2b2b" stroke-width="5"/>
+  ${hairFront(c)}
+  <circle cx="78" cy="94" r="7" fill="#2b2b2b"/><circle cx="122" cy="94" r="7" fill="#2b2b2b"/>
+  <circle cx="64" cy="114" r="8" fill="#e98a8a" opacity=".45"/><circle cx="136" cy="114" r="8" fill="#e98a8a" opacity=".45"/>
+  ${acc}${brow}<path d="${mouthDraw}" stroke="#2b2b2b" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
+}
+function drawCustomer(){const c=st.cust;if(c)$('cust').innerHTML=face(c.left/c.max,c.p)}
+function flash(txt,ok){const f=$('flash');f.textContent=txt;f.style.background=ok?'var(--ok)':'var(--bad)';f.classList.add('show');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('show'),700)}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+
+function newCustomer(){
+  const pool=RECIPES.filter(r=>st.score>=r.at);
+  let p=pick(CAST);if(st.cust&&st.cust.p===p)p=pick(CAST);
+  const fav=pool.find(r=>r.n===p.fav);
+  const r=fav&&Math.random()<.65?fav:pick(pool),max=Math.max(8,18-st.served*0.35);
+  st.cust={r,p,max,left:max};
+  st.cup=[];renderCup();
+  const el=$('cust');el.classList.add('away');drawCustomer();
+  $('bubble').classList.add('hidden');
+  setTimeout(()=>{el.classList.remove('away');$('who').textContent=p.n;$('line').textContent=r===fav?p.hi+' The usual!':p.hi;$('drink').textContent=r.n+', please!';$('bubble').classList.remove('hidden');st.busy=false;SFX.bell()},350);
+  st.busy=true;
+}
+function lose(msg){if(st.cust&&msg==='Customer left!'){$('line').textContent=st.cust.p.mad}
+  st.lives--;st.combo=0;renderLives();$('combo').textContent=0;flash(msg,false);msg==='Customer left!'?SFX.leave():SFX.bad();
+  if(st.lives<=0){end();return}
+  setTimeout(newCustomer,600);st.busy=true;
+}
+function serve(){
+  if(!st.on||st.busy)return;
+  if(!st.cup.length){flash('The cup is empty!',false);SFX.bad();return}
+  const want=st.cust.r.s.join(''),got=st.cup.join('');
+  if(want===got){
+    st.combo++;st.served++;
+    const pts=10+Math.round(10*st.cust.left/st.cust.max)+Math.min(st.combo-1,5)*2;
+    const before=st.score;st.score+=pts;
+    $('score').textContent=st.score;$('combo').textContent=st.combo;
+    const unlocked=RECIPES.find(r=>r.at>before&&r.at<=st.score);
+    SFX.ok();if(unlocked)SFX.unlock();flash(unlocked?'New recipe: '+unlocked.n:'+'+pts+' '+st.cust.p.bye,true);
+    renderRecipes();st.busy=true;setTimeout(newCustomer,600);
+  }else lose('Wrong drink!');
+}
+function add(k){if(!st.on||st.busy)return;if(st.cup.length>=4){flash('The cup is full',false);SFX.bad();return}st.cup.push(k);renderCup();SFX.add(k)}
+function tick(t){
+  const dt=Math.min(.1,(t-last)/1000);last=t;
+  if(st.on&&!st.busy&&st.cust){
+    st.cust.left-=dt;const p=Math.max(0,st.cust.left/st.cust.max);
+    const bar=$('pat');bar.style.width=(p*100)+'%';bar.style.background=p>.5?'var(--ok)':p>.25?'var(--accent)':'var(--bad)';
+    if(Math.floor(p*8)!==st.lastMood){st.lastMood=Math.floor(p*8);drawCustomer()}
+    if(st.cust.left<=0)lose('Customer left!');
+  }
+  raf=requestAnimationFrame(tick);
+}
+function start(){
+  st={on:true,score:0,combo:0,lives:3,served:0,cup:[],busy:false,cust:null,lastMood:-1};
+  $('score').textContent=0;$('combo').textContent=0;renderLives();renderRecipes();
+  $('ov').classList.add('hidden');ac();SFX.start();newCustomer();
+  cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(tick);
+}
+function end(){
+  st.on=false;SFX.over();if(st.score>best){best=st.score;try{localStorage.setItem('nookBest',best)}catch(e){}}
+  $('ovT').textContent='Shift over!';
+  $('ovP').textContent=`You served ${st.served} customers and scored ${st.score} points. Best score: ${best}.`;
+  $('start').textContent='Play again';$('ov').classList.remove('hidden');$('bubble').classList.add('hidden');
+}
+
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)add(b.dataset.k)});
+$('trash').addEventListener('click',()=>{if(st.on){st.cup=[];renderCup();SFX.trash()}});
+$('mute').addEventListener('click',()=>{setMute(!muted);if(!muted){ac();SFX.ok()}});
+$('serveBtn').addEventListener('click',serve);
+$('start').addEventListener('click',start);
+document.addEventListener('keydown',e=>{
+  if(!st.on)return;const n=+e.key;
+  if(n>=1&&n<=6){add(KEYS[n-1]);e.preventDefault()}
+  else if(e.key==='Enter'){serve();e.preventDefault()}
+  else if(e.key==='Backspace'){st.cup=[];renderCup();SFX.trash();e.preventDefault()}
+});
+st={score:0,lives:3,cup:[]};setMute(muted);renderLives();renderRecipes();
+$('cust').innerHTML=face(1,CAST[0]);
+$('cast').innerHTML=CAST.map(c=>`<div class="cm"><div class="av">${face(1,c)}</div><div><b>${c.n}</b><small>${c.who}</small><small>Favourite: ${c.fav}</small></div></div>`).join('');
+if(best)$('ovP').textContent+=` Best score: ${best}.`;
+}
+</script>
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
