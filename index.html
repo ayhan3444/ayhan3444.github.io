@@ -99,6 +99,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .rcard button{margin:14px auto 0;background:#2b2b2b;color:#fff;border-color:#2b2b2b;box-shadow:none;padding:8px 28px}
 .visit{margin-top:6px;font-size:14px}.visit a{color:#fff;font-weight:800}
 .reward.hidden{display:none}
+.rcard input{width:100%;font:800 20px Nunito,sans-serif;padding:12px 14px;border:3px solid #2b2b2b;border-radius:14px;margin:6px 0 0;background:#fff;color:#2b2b2b;text-align:center}
+.rcard .code{font:900 clamp(30px,9vw,40px)/1.1 Nunito,sans-serif;letter-spacing:.06em;margin:4px 0}
+.rcard .err{background:#fff;color:#a3261d;font-weight:800;border-radius:12px;padding:8px 10px;margin:10px 0 0}
+.rcard .ghost{background:transparent;color:#2b2b2b;border-color:#2b2b2b;margin-top:8px}
+.mycode{background:#fff !important;color:#2b2b2b !important;font-size:15px;padding:6px 18px !important}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes blink{50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.rcard::before{animation:none}}
 .mutebtn{min-height:44px;padding:6px 14px;font-size:14px;box-shadow:0 3px 0 var(--line)}
@@ -144,6 +149,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <p id="ovP">Make each customer's drink by adding the ingredients in the right order, then serve it before they run out of patience. You can make 3 mistakes.</p>
     <p class="visit" id="goal">Score <b>1000+</b> and win a <b>FREE coffee</b> at The Nook Cafe!</p>
     <button id="start">Start</button>
+    <button id="myCode" class="mycode hidden" type="button">☕ My free coffee code</button>
     <p class="visit hidden" id="visit">Come and see us: 52 Moor Lane, Woodthorpe, York · <a href="https://www.instagram.com/the_nook_cafe_york/">@the_nook_cafe_york</a></p>
   </div>
 </div>
@@ -159,15 +165,31 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <p class="rt" id="rwT">Well done, barista!</p>
     <p class="big">FREE COFFEE</p>
     <p class="what">one regular coffee on us at The Nook Cafe</p>
-    <div class="stamp">
-      <span>Score</span><b id="rwScore">0</b>
-      <span id="rwDate"></span>
-      <div class="clock"><span class="live"></span><span id="rwClock">00:00:00</span></div>
-      <b id="rwCode">NOOK-0000</b>
+    <form id="rwClaim">
+      <label for="rwName"><b>You scored <span id="rwScore">0</span>!</b><br>Type your first name to get your code</label>
+      <input id="rwName" maxlength="30" autocomplete="given-name" placeholder="First name" required>
+      <p class="err hidden" id="rwErr"></p>
+      <button id="rwGo" type="submit">Get my code</button>
+    </form>
+    <div id="rwDone" class="hidden">
+      <div class="stamp">
+        <span id="rwFor">Your code</span>
+        <div class="code" id="rwCode">NB-00000</div>
+        <span id="rwUntil"></span>
+      </div>
+      <p class="err hidden" id="rwAgain"></p>
     </div>
-    <small>Show this screen at the till today. Staff: the clock must be running and the date must be today. One free coffee per person per day. Not valid with other offers.</small>
+    <div id="rwOld" class="hidden">
+      <div class="stamp">
+        <span id="rwDate"></span>
+        <div class="clock"><span class="live"></span><span id="rwClock">00:00:00</span></div>
+        <b id="rwDay">NOOK-0000</b>
+      </div>
+      <small>Show this screen at the till today. Staff: the clock must be running and the date must be today.</small>
+    </div>
+    <small>Show your code at the till. One free coffee per person per day. Not valid with other offers.</small>
     <small>52 Moor Lane, Woodthorpe, York YO24 2QY</small>
-    <button id="rwClose">Close</button>
+    <button id="rwClose" class="ghost" type="button">Close</button>
   </div>
 </div>
 
@@ -368,24 +390,46 @@ function start(){
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(tick);
 }
 const REWARD_AT=1000;
-let rwTimer=0;
+let rwTimer=0,rwScoreV=0;
+const API=/(^|\.)thenookcafeyork\.co\.uk$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)?'':'https://thenookcafeyork.co.uk';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function device(){let d=ls.get('nookDev');if(!d||!/^[A-Za-z0-9-]{16,64}$/.test(d)){const a=new Uint8Array(12);(self.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256|0)}).getRandomValues(a);d=Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');ls.set('nookDev',d)}return d}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function savedWin(){try{const w=JSON.parse(ls.get('nookWin')||'null');return w&&w.code&&!w.given&&todayStr()<=w.validUntil?w:null}catch(e){return null}}
 function dayCode(d){const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();let h=7;for(const c of k+'nook')h=(h*31+c.charCodeAt(0))>>>0;return 'NOOK-'+(h%9000+1000)}
+function rwView(v){['rwClaim','rwDone','rwOld'].forEach(id=>$(id).classList.toggle('hidden',id!==v))}
+function openReward(){$('reward').classList.remove('hidden')}
+function showCode(w,again){
+  $('rwFor').textContent=w.name+"'s code";$('rwCode').textContent=w.code;$('rwUntil').textContent='Valid until '+w.validUntilText;
+  $('rwAgain').textContent=again?"You've already won today, so here is your code again.":'';$('rwAgain').classList.toggle('hidden',!again);
+  rwView('rwDone');openReward();$('rwClose').focus();refreshMyCode()}
+function showOld(){const d=new Date();
+  $('rwDate').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('rwDay').textContent=dayCode(d);
+  const t=()=>{$('rwClock').textContent=new Date().toLocaleTimeString('en-GB')};t();clearInterval(rwTimer);rwTimer=setInterval(t,1000);rwView('rwOld');openReward()}
 function showReward(score){
-  const d=new Date();
-  $('rwScore').textContent=score;
-  $('rwDate').textContent=d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('rwCode').textContent=dayCode(d);
-  const t=()=>{$('rwClock').textContent=new Date().toLocaleTimeString('en-GB')};t();
-  clearInterval(rwTimer);rwTimer=setInterval(t,1000);
-  $('reward').classList.remove('hidden');$('rwClose').focus();
+  rwScoreV=score;$('rwScore').textContent=score;$('rwErr').classList.add('hidden');$('rwName').value=ls.get('nookName')||'';
+  $('rwGo').disabled=false;$('rwGo').textContent='Get my code';rwView('rwClaim');openReward();setTimeout(()=>$('rwName').focus(),50)}
+async function claim(){
+  const name=$('rwName').value.trim();if(!name){$('rwName').focus();return}
+  ls.set('nookName',name);$('rwGo').disabled=true;$('rwGo').textContent='Getting your code…';$('rwErr').classList.add('hidden');
+  try{
+    const r=await fetch(API+'/api/game/win',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,score:rwScoreV,device:device()})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.code){ls.set('nookWin',JSON.stringify(j));SFX.unlock();return showCode(j,j.again)}
+    if(r.status===503)return showOld();
+    throw new Error(j.error||'');
+  }catch(e){
+    $('rwErr').textContent=(e&&e.message&&e.message!=='Failed to fetch'&&!/network|load/i.test(e.message)?e.message:"Couldn't reach The Nook. Check your internet connection")+' and try again.';
+    $('rwErr').classList.remove('hidden');$('rwGo').disabled=false;$('rwGo').textContent='Try again'}
 }
+function refreshMyCode(){$('myCode').classList.toggle('hidden',!savedWin())}
 function end(){
   st.on=false;SFX.over();if(st.score>best){best=st.score;try{localStorage.setItem('nookBest',best)}catch(e){}}
   $('ovT').textContent='Shift over!';
   $('ovP').textContent=`You served ${st.served} customers and scored ${st.score} points. Best score: ${best}.`;
   $('start').textContent='Play again';$('ov').classList.remove('hidden');$('bubble').classList.add('hidden');
   $('goal').classList.add('hidden');$('visit').classList.remove('hidden');
-  if(st.score>=REWARD_AT){setTimeout(()=>{showReward(st.score);SFX.unlock()},700)}else{$('ovP').textContent+=` Score ${REWARD_AT}+ to win a free coffee!`}
+  if(st.score>=REWARD_AT){setTimeout(()=>{showReward(st.score);SFX.unlock()},700)}else{$('ovP').textContent+=` Score ${REWARD_AT}+ to win a free coffee!`}refreshMyCode();
 }
 
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b._touched)add(b.dataset.k);if(b)b._touched=false});
@@ -397,6 +441,8 @@ $('mute').addEventListener('click',()=>{setMute(!muted);if(!muted){ac();SFX.ok()
 $('serveBtn').addEventListener('click',serve);
 $('start').addEventListener('click',start);
 $('rwClose').addEventListener('click',()=>{$('reward').classList.add('hidden');clearInterval(rwTimer)});
+$('rwClaim').addEventListener('submit',e=>{e.preventDefault();claim()});
+$('myCode').addEventListener('click',()=>{const w=savedWin();if(w)showCode(w,false)});
 document.addEventListener('keydown',e=>{
   if(!st.on)return;const n=+e.key;
   if(n>=1&&n<=6){add(KEYS[n-1]);e.preventDefault()}
@@ -407,6 +453,7 @@ st={score:0,lives:3,cup:[]};setMute(muted);renderLives();renderRecipes();
 $('cust').innerHTML=face(1,CAST[0]);
 $('cast').innerHTML=CAST.map(c=>`<div class="cm"><div class="av">${face(1,c)}</div><div><b>${c.n}</b><small>${c.who}</small><small>Favourite: ${c.fav}</small></div></div>`).join('');
 if(best)$('ovP').textContent+=` Best score: ${best}.`;
+refreshMyCode();
 }
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
