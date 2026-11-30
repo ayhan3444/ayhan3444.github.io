@@ -147,7 +147,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="overlay" id="ov">
     <h2 id="ovT">Welcome to the bar!</h2>
     <p id="ovP">Make each customer's drink by adding the ingredients in the right order, then serve it before they run out of patience. You can make 3 mistakes.</p>
-    <p class="visit" id="goal">Score <b>1000+</b> and win a <b>FREE coffee</b> at The Nook Cafe!</p>
+    <p class="visit" id="goal">Score <b>1000+</b> and win a <b>FREE coffee</b> at The Nook Cafe! Until 31 December.</p>
     <button id="start">Start</button>
     <button id="myCode" class="mycode hidden" type="button">☕ My free coffee code</button>
     <p class="visit hidden" id="visit">Come and see us: 52 Moor Lane, Woodthorpe, York · <a href="https://www.instagram.com/the_nook_cafe_york/">@the_nook_cafe_york</a></p>
@@ -389,7 +389,8 @@ function start(){
   $('ov').classList.add('hidden');ac();SFX.start();newCustomer();
   cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(tick);
 }
-const REWARD_AT=1000;
+const REWARD_AT=1000,REWARD_END='2026-12-31'; // free coffee offer runs until New Year's Eve
+const rewardOn=()=>todayStr()<=REWARD_END;
 let rwTimer=0,rwScoreV=0;
 const API=/(^|\.)thenookcafeyork\.co\.uk$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)?'':'https://thenookcafeyork.co.uk';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -417,6 +418,7 @@ async function claim(){
     const j=await r.json().catch(()=>({}));
     if(r.ok&&j.code){ls.set('nookWin',JSON.stringify(j));SFX.unlock();return showCode(j,j.again)}
     if(r.status===503)return showOld();
+    if(r.status===410)throw new Error(j.error||'Sorry, the free coffee offer has ended');
     throw new Error(j.error||'');
   }catch(e){
     $('rwErr').textContent=(e&&e.message&&e.message!=='Failed to fetch'&&!/network|load/i.test(e.message)?e.message:"Couldn't reach The Nook. Check your internet connection")+' and try again.';
@@ -429,7 +431,7 @@ function end(){
   $('ovP').textContent=`You served ${st.served} customers and scored ${st.score} points. Best score: ${best}.`;
   $('start').textContent='Play again';$('ov').classList.remove('hidden');$('bubble').classList.add('hidden');
   $('goal').classList.add('hidden');$('visit').classList.remove('hidden');
-  if(st.score>=REWARD_AT){setTimeout(()=>{showReward(st.score);SFX.unlock()},700)}else{$('ovP').textContent+=` Score ${REWARD_AT}+ to win a free coffee!`}refreshMyCode();
+  if(!rewardOn()){}else if(st.score>=REWARD_AT){setTimeout(()=>{showReward(st.score);SFX.unlock()},700)}else{$('ovP').textContent+=` Score ${REWARD_AT}+ to win a free coffee!`}refreshMyCode();
 }
 
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b._touched)add(b.dataset.k);if(b)b._touched=false});
@@ -453,6 +455,7 @@ st={score:0,lives:3,cup:[]};setMute(muted);renderLives();renderRecipes();
 $('cust').innerHTML=face(1,CAST[0]);
 $('cast').innerHTML=CAST.map(c=>`<div class="cm"><div class="av">${face(1,c)}</div><div><b>${c.n}</b><small>${c.who}</small><small>Favourite: ${c.fav}</small></div></div>`).join('');
 if(best)$('ovP').textContent+=` Best score: ${best}.`;
+if(!rewardOn())$('goal').classList.add('hidden');
 refreshMyCode();
 }
 </script>
